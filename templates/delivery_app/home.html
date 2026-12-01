@@ -1,0 +1,64 @@
+{% extends "delivery_app/base.html" %}
+{% block title %}الرئيسية — Livraison{% endblock %}
+
+{% block content %}
+<section class="hero card">
+  <div class="hero-content">
+    <h1>تطبيق توصيل متكامل بثلاثة أدوار وخرائط GPS</h1>
+    <p>
+      تصفح المنتجات واختر نقطة إقامتك بدقة على Google Maps كحريف، اعرض سلعك وحدد أسعارك كمزود،
+      أو اختر منطقة عملك واستقبل الطلبات كـ livreur.
+    </p>
+    <div class="hero-actions">
+      <a href="{% url 'delivery_app:client_portal' %}" class="btn btn-primary">الدخول كحريف والطلب</a>
+      <a href="{% url 'delivery_app:vendor_portal' %}" class="btn btn-secondary">لوحة المزود وعرض السلع</a>
+      <a href="{% url 'delivery_app:driver_portal' %}" class="btn btn-outline">واجهة الـ Livreur والمناطق</a>
+    </div>
+  </div>
+</section>
+
+<section class="grid-3 mt-24">
+  <div class="card">
+    <h2>1. قسم الحريف</h2>
+    <p class="muted">تصفح المنتجات المتاحة، أضفها للسلة، وحدد موقعك بدقة عبر Google Maps لإرسال الطلب.</p>
+    <a href="{% url 'delivery_app:client_portal' %}" class="btn btn-sm btn-primary mt-12">فتح قسم الحريف</a>
+  </div>
+  <div class="card">
+    <h2>2. قسم المزود</h2>
+    <p class="muted">إضافة سلع جديدة، تعديل الأسعار وتوفر المنتجات، ومتابعة الطلبات الواردة خطوة بخطوة.</p>
+    <a href="{% url 'delivery_app:vendor_portal' %}" class="btn btn-sm btn-secondary mt-12">فتح قسم المزود</a>
+  </div>
+  <div class="card">
+    <h2>3. قسم الـ Livreur</h2>
+    <p class="muted">تحديد منطقة العمل أو أكثر، تفعيل حالة التوفر، وقبول طلبات المنطقة وفتح GPS مباشرة.</p>
+    <a href="{% url 'delivery_app:driver_portal' %}" class="btn btn-sm btn-outline mt-12">فتح قسم الـ Livreur</a>
+  </div>
+</section>
+
+<section class="card mt-24">
+  <div class="section-header">
+    <h2>أحدث المنتجات المتوفرة</h2>
+    <a href="{% url 'delivery_app:client_portal' %}" class="link-action">عرض الكل والطلب ←</a>
+  </div>
+  <div class="products-grid">
+    {% for product in products %}
+    <div class="product-card">
+      <div class="product-meta">
+        <span class="badge">{{ product.vendor.store_name }}</span>
+        {% if product.vendor.zone %}
+          <span class="badge badge-soft">{{ product.vendor.zone.name }}</span>
+        {% endif %}
+      </div>
+      <h3>{{ product.name }}</h3>
+      <p class="muted small">{{ product.description|default:"منتج متوفر للطلب الفوري" }}</p>
+      <div class="product-footer">
+        <strong class="price">{{ product.price }}</strong>
+        <a href="{% url 'delivery_app:client_portal' %}?vendor={{ product.vendor.id }}" class="btn btn-sm btn-primary">اطلب الآن</a>
+      </div>
+    </div>
+    {% empty %}
+    <p class="muted">لا توجد منتجات متاحة حالياً. يمكنك إضافة منتجات من قسم المزود.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

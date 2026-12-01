@@ -1,0 +1,189 @@
+{% extends "delivery_app/base.html" %}
+{% load static %}
+
+{% block title %}قسم الحريف — تحديد الموقع والطلب{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/client.css' %}" />
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>قسم الحريف (Client)</h1>
+    <p class="muted">اختر المنتجات، حدد مكان إقامتك على الخريطة عبر GPS، وأرسل طلبك.</p>
+  </div>
+  <form method="get" class="filter-bar">
+    <select name="zone" class="input" onchange="this.form.submit()">
+      <option value="">كل المناطق</option>
+      {% for z in zones %}
+        <option value="{{ z.id }}" {% if selected_zone_id == z.id|stringformat:"s" %}selected{% endif %}>{{ z.name }}</option>
+      {% endfor %}
+    </select>
+    <select name="vendor" class="input" onchange="this.form.submit()">
+      <option value="">كل المزودين</option>
+      {% for v in vendors %}
+        <option value="{{ v.id }}" {% if selected_vendor_id == v.id|stringformat:"s" %}selected{% endif %}>{{ v.store_name }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+<div class="client-layout">
+  <div class="client-main">
+    <section class="card">
+      <h2>المنتجات المتاحة</h2>
+      <div class="products-grid">
+        {% for product in products %}
+        <div class="product-card">
+          <div class="product-meta">
+            <span class="badge">{{ product.vendor.store_name }}</span>
+            {% if product.vendor.zone %}
+              <span class="badge badge-soft">{{ product.vendor.zone.name }}</span>
+            {% endif %}
+          </div>
+          <h3>{{ product.name }}</h3>
+          <p class="muted small">{{ product.description }}</p>
+          <div class="product-footer">
+            <strong class="price">{{ product.price }}</strong>
+            <button
+              type="button"
+              class="btn btn-sm btn-primary add-to-cart-btn"
+              data-id="{{ product.id }}"
+              data-name="{{ product.name }}"
+              data-price="{{ product.price }}"
+              data-vendor-id="{{ product.vendor.id }}"
+            >
+              + أضف للسلة
+            </button>
+          </div>
+        </div>
+        {% empty %}
+        <p class="muted">لا توجد منتجات مطابقة للتصفية الحالية.</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card mt-24">
+      <h2>تحديد مكان الإقامة ونقطة GPS على Google Maps</h2>
+      <div class="gps-toolbar">
+        <button type="button" id="btn-use-gps" class="btn btn-secondary btn-sm">📍 استخدام موقعي الحالي (GPS)</button>
+        <span class="muted small">يمكنك أيضاً النقر أو سحب الدبوس على الخريطة لضبط النقطة بدقة.</span>
+      </div>
+
+      {% if google_maps_api_key %}
+        <div id="google-map" class="map-box"></div>
+      {% else %}
+        <div id="google-map" class="map-box map-placeholder">
+          <div>
+            <strong>معاينة الخريطة (Google Maps)</strong>
+            <p class="muted small">أضف متغير البيئة <code>GOOGLE_MAPS_API_KEY</code> لتفعيل الخريطة التفاعلية الكاملة، أو عدّل إحداثيات GPS يدوياً أدناه.</p>
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="coords-grid mt-12">
+        <div class="form-group">
+          <label for="delivery-lat">خط العرض (Latitude)</label>
+          <input type="text" id="delivery-lat" class="input" value="36.8065000" />
+        </div>
+        <div class="form-group">
+          <label for="delivery-lng">خط الطول (Longitude)</label>
+          <input type="text" id="delivery-lng" class="input" value="10.1815000" />
+        </div>
+        <div class="form-group">
+          <label for="order-zone">المنطقة</label>
+          <select id="order-zone" class="input">
+            {% for z in zones %}
+              <option value="{{ z.id }}" data-fee="{{ z.delivery_fee }}" data-lat="{{ z.center_lat }}" data-lng="{{ z.center_lng }}">
+                {{ z.name }} (توصيل: {{ z.delivery_fee }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="client-sidebar">
+    <section class="card sticky-box">
+      <h2>سلة الطلب وتأكيد الإرسال</h2>
+      <div id="cart-items" class="cart-list">
+        <p class="muted small">السلة فارغة حالياً.</p>
+      </div>
+
+      <div class="summary-box">
+        <div class="summary-row">
+          <span>مجموع السلع:</span>
+          <strong id="cart-subtotal">0.00</strong>
+        </div>
+        <div class="summary-row">
+          <span>رسوم التوصيل:</span>
+          <strong id="cart-fee">5.00</strong>
+        </div>
+        <div class="summary-row total">
+          <span>الإجمالي:</span>
+          <strong id="cart-total">5.00</strong>
+        </div>
+      </div>
+
+      <form id="create-order-form" class="mt-12">
+        {% csrf_token %}
+        <div class="form-group">
+          <label for="client-name">الاسم الكامل</label>
+          <input type="text" id="client-name" name="client_name" class="input" placeholder="مثال: سارة منصور" required />
+        </div>
+        <div class="form-group">
+          <label for="client-phone">رقم الهاتف</label>
+          <input type="text" id="client-phone" name="client_phone" class="input" placeholder="مثال: 98123456" required />
+        </div>
+        <div class="form-group">
+          <label for="delivery-address">وصف مكان الإقامة / الطابق / ملاحظة</label>
+          <input type="text" id="delivery-address" name="delivery_address" class="input" placeholder="مثال: قرب المخبزة، الطابق الثاني" />
+        </div>
+        <button type="submit" id="submit-order-btn" class="btn btn-primary btn-block">إرسال الطلب مع نقطة GPS</button>
+      </form>
+
+      <div id="order-result" class="order-result hidden"></div>
+    </section>
+  </aside>
+</div>
+
+<section class="card mt-24">
+  <h2>متابعة الطلبات الأخيرة</h2>
+  <div class="orders-list">
+    {% for order in orders %}
+    <div class="order-card">
+      <div class="order-top">
+        <div>
+          <strong>{{ order.order_code }}</strong> — <span>{{ order.client_name }}</span>
+          <div class="muted small">المزود: {{ order.vendor.store_name }} | المنطقة: {{ order.zone.name|default:"-" }}</div>
+        </div>
+        <span class="status-pill status-{{ order.status }}">{{ order.get_status_display }}</span>
+      </div>
+      <div class="order-bottom small">
+        <span>الإجمالي: <strong>{{ order.total_amount }}</strong></span>
+        <span>GPS: {{ order.delivery_lat }}, {{ order.delivery_lng }}</span>
+        <a href="{{ order.google_maps_url }}" target="_blank" rel="noopener" class="link-action">فتح على Google Maps ↗</a>
+      </div>
+    </div>
+    {% empty %}
+    <p class="muted">لا توجد طلبات مسجلة بعد.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  window.LIVRAISON_CLIENT_CONFIG = {
+    createOrderUrl: "{% url 'delivery_app:api_create_order' %}",
+    zones: {{ zones_json|safe }},
+    hasMapsKey: {% if google_maps_api_key %}true{% else %}false{% endif %}
+  };
+</script>
+<script src="{% static 'js/client_map.js' %}"></script>
+{% if google_maps_api_key %}
+<script async defer src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&callback=initLivraisonMap"></script>
+{% endif %}
+{% endblock %}

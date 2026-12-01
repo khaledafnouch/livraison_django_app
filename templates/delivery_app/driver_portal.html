@@ -1,0 +1,113 @@
+{% extends "delivery_app/base.html" %}
+{% load static %}
+
+{% block title %}قسم الـ Livreur — اختيار المنطقة وطلبات التوصيل{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/driver.css' %}" />
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>قسم الموصّل (Livreur)</h1>
+    <p class="muted">اختر منطقة العمل أو أكثر لاستعراض الطلبات المتاحة في منطقتك وتوصيلها.</p>
+  </div>
+  <div class="driver-badge-box">
+    <strong>{{ driver.full_name }}</strong>
+    <span class="muted small">({{ driver.get_vehicle_type_display }})</span>
+  </div>
+</div>
+
+<section class="card">
+  <div class="section-header">
+    <h2>اختيار منطقة العمل وحالة التوفر</h2>
+    <label class="online-toggle">
+      <input type="checkbox" id="driver-online-checkbox" {% if driver.is_online %}checked{% endif %} />
+      <span>متاح لاستقبال الطلبات (Online)</span>
+    </label>
+  </div>
+
+  <div id="zones-selector" class="zones-chips">
+    {% for zone in all_zones %}
+      <label class="zone-chip {% if zone.id in selected_zone_ids %}selected{% endif %}">
+        <input type="checkbox" class="zone-checkbox" value="{{ zone.id }}" {% if zone.id in selected_zone_ids %}checked{% endif %} />
+        <span>{{ zone.name }}</span>
+        <small>(توصيل: {{ zone.delivery_fee }})</small>
+      </label>
+    {% endfor %}
+  </div>
+
+  <div class="mt-12">
+    <button type="button" id="save-zones-btn" class="btn btn-primary">حفظ مناطق العمل وتحديث طلبات المنطقة</button>
+    <button type="button" id="refresh-zone-orders-btn" class="btn btn-outline">تحديث قائمة الطلبات</button>
+  </div>
+</section>
+
+<div class="driver-grid mt-24">
+  <section class="card">
+    <h2>الطلبات المتاحة في مناطق عملك</h2>
+    <div id="zone-orders-list" class="orders-list">
+      {% for order in available_orders %}
+      <div class="order-card" data-order-id="{{ order.id }}">
+        <div class="order-top">
+          <div>
+            <strong>{{ order.order_code }}</strong> — <span class="badge badge-soft">{{ order.zone.name|default:"-" }}</span>
+            <div class="muted small">المزود: {{ order.vendor.store_name }} | الحريف: {{ order.client_name }} ({{ order.client_phone }})</div>
+          </div>
+          <span class="status-pill status-{{ order.status }}">{{ order.get_status_display }}</span>
+        </div>
+        <div class="order-bottom">
+          <div>
+            <strong>الإجمالي: {{ order.total_amount }}</strong>
+            <div class="muted small">{{ order.delivery_address|default:"نقطة GPS محددة" }}</div>
+            <a href="{{ order.google_maps_url }}" target="_blank" rel="noopener" class="link-action">فتح GPS على Google Maps ↗</a>
+          </div>
+          <button type="button" class="btn btn-sm btn-primary accept-order-btn" data-order-id="{{ order.id }}">قبول الطلب</button>
+        </div>
+      </div>
+      {% empty %}
+      <p class="muted">لا توجد طلبات متاحة حالياً في المناطق المختارة.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>طلباتي المقبولة والتسليم</h2>
+    <div id="my-driver-orders" class="orders-list">
+      {% for order in my_orders %}
+      <div class="order-card" data-order-id="{{ order.id }}">
+        <div class="order-top">
+          <div>
+            <strong>{{ order.order_code }}</strong> — <span>{{ order.client_name }}</span> ({{ order.client_phone }})
+            <div class="muted small">المنطقة: {{ order.zone.name|default:"-" }} | {{ order.delivery_address|default:"" }}</div>
+          </div>
+          <span class="status-pill status-{{ order.status }} order-status-badge">{{ order.get_status_display }}</span>
+        </div>
+        <div class="order-bottom">
+          <a href="{{ order.google_maps_url }}" target="_blank" rel="noopener" class="link-action">توجيه GPS عبر Google Maps ↗</a>
+          <div class="action-group">
+            <button type="button" class="btn btn-sm btn-secondary driver-status-btn" data-order-id="{{ order.id }}" data-status="picked_up">تم الاستلام</button>
+            <button type="button" class="btn btn-sm btn-primary driver-status-btn" data-order-id="{{ order.id }}" data-status="delivered">تم التوصيل</button>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <p class="muted">لم تقبل أي طلبات بعد.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  window.LIVRAISON_DRIVER_CONFIG = {
+    updateZonesUrl: "{% url 'delivery_app:api_driver_update_zones' %}",
+    zoneOrdersUrl: "{% url 'delivery_app:api_driver_zone_orders' %}",
+    acceptOrderUrlTemplate: "{% url 'delivery_app:api_driver_accept_order' 0 %}",
+    driverStatusUrlTemplate: "{% url 'delivery_app:api_driver_update_order_status' 0 %}"
+  };
+</script>
+<script src="{% static 'js/driver_zones.js' %}"></script>
+{% endblock %}

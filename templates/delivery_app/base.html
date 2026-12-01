@@ -1,0 +1,49 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}تطبيق Livraison{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/base.css' %}" />
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="{% url 'delivery_app:home' %}" class="brand">
+        <span class="brand-badge">🚚</span>
+        <span>Livraison</span>
+      </a>
+
+      <nav class="role-switcher" aria-label="تبديل الدور">
+        <a href="{% url 'delivery_app:client_portal' %}" class="role-btn {% if request.resolver_match.url_name == 'client_portal' %}active{% endif %}">
+          قسم الحريف
+        </a>
+        <a href="{% url 'delivery_app:vendor_portal' %}" class="role-btn {% if request.resolver_match.url_name == 'vendor_portal' %}active{% endif %}">
+          قسم المزود
+        </a>
+        <a href="{% url 'delivery_app:driver_portal' %}" class="role-btn {% if request.resolver_match.url_name == 'driver_portal' %}active{% endif %}">
+          قسم الـ Livreur
+        </a>
+        <a href="/admin/" class="role-btn subtle">الإدارة</a>
+      </nav>
+    </div>
+  </header>
+
+  <div id="toast-banner" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <main class="container page-main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>منصة التوصيل Livraison — واجهة ويب Django منظمة بفصل HTML / CSS / JS</span>
+    </div>
+  </footer>
+
+  <script src="{% static 'js/main.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

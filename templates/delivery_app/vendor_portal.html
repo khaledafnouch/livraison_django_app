@@ -1,0 +1,126 @@
+{% extends "delivery_app/base.html" %}
+{% load static %}
+
+{% block title %}قسم المزود — إدارة السلع والطلبات{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/vendor.css' %}" />
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>قسم المزود (Fournisseur / Vendeur)</h1>
+    <p class="muted">عرض السلع وتحديد الأسعار، وإدارة الطلبات الواردة من الحرفاء.</p>
+  </div>
+  <form method="get" class="filter-bar">
+    <label for="vendor-select" class="muted small">المزود الحالي:</label>
+    <select id="vendor-select" name="vendor_id" class="input" onchange="this.form.submit()">
+      {% for v in vendors %}
+        <option value="{{ v.id }}" {% if v.id == vendor.id %}selected{% endif %}>{{ v.store_name }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+<div class="vendor-grid">
+  <section class="card">
+    <h2>إضافة سلعة جديدة</h2>
+    <form id="add-product-form" data-vendor-id="{{ vendor.id }}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="prod-name">اسم السلعة</label>
+        <input type="text" id="prod-name" name="name" class="input" placeholder="مثال: زيت زيتون بكر (1 لتر)" required />
+      </div>
+      <div class="form-group">
+        <label for="prod-price">السعر</label>
+        <input type="number" step="0.01" min="0.01" id="prod-price" name="price" class="input" placeholder="18.50" required />
+      </div>
+      <div class="form-group">
+        <label for="prod-stock">الكمية المتوفرة</label>
+        <input type="number" min="0" id="prod-stock" name="stock_qty" class="input" value="20" />
+      </div>
+      <div class="form-group">
+        <label for="prod-desc">وصف مختصر</label>
+        <textarea id="prod-desc" name="description" class="input" rows="2" placeholder="تفاصيل إضافية عن السلعة..."></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">نشر السلعة</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>سلع المتجر والأسعار</h2>
+    <div id="vendor-products-list" class="vendor-products">
+      {% for product in products %}
+      <div class="vendor-product-row" data-product-id="{{ product.id }}">
+        <div>
+          <strong>{{ product.name }}</strong>
+          <div class="muted small">{{ product.description }}</div>
+        </div>
+        <div class="product-controls">
+          <input type="number" step="0.01" min="0.01" class="input input-sm price-input" value="{{ product.price }}" aria-label="السعر" />
+          <button type="button" class="btn btn-sm btn-secondary save-price-btn">حفظ السعر</button>
+          <button
+            type="button"
+            class="btn btn-sm toggle-avail-btn {% if product.is_available %}btn-outline{% else %}btn-primary{% endif %}"
+          >
+            {% if product.is_available %}متاح (إخفاء){% else %}غير متاح (إظهار){% endif %}
+          </button>
+        </div>
+      </div>
+      {% empty %}
+      <p class="muted">لا توجد سلع مضافة لهذا المزود بعد.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="card mt-24">
+  <h2>طلبات المزود</h2>
+  <div class="orders-list">
+    {% for order in orders %}
+    <div class="order-card" data-order-id="{{ order.id }}">
+      <div class="order-top">
+        <div>
+          <strong>{{ order.order_code }}</strong> — <span>{{ order.client_name }}</span> ({{ order.client_phone }})
+          <div class="muted small">المنطقة: {{ order.zone.name|default:"-" }} | العنوان: {{ order.delivery_address|default:"-" }}</div>
+        </div>
+        <span class="status-pill status-{{ order.status }} order-status-badge">{{ order.get_status_display }}</span>
+      </div>
+
+      <ul class="order-items-mini">
+        {% for item in order.items.all %}
+          <li>{{ item.product_name }} × {{ item.quantity }} ({{ item.line_total }})</li>
+        {% endfor %}
+      </ul>
+
+      <div class="order-bottom">
+        <div>
+          <strong>الإجمالي: {{ order.total_amount }}</strong>
+          <a href="{{ order.google_maps_url }}" target="_blank" rel="noopener" class="link-action ml-12">نقطة GPS للحريف ↗</a>
+        </div>
+        <div class="action-group">
+          <button type="button" class="btn btn-sm btn-secondary vendor-status-btn" data-status="accepted">قبول</button>
+          <button type="button" class="btn btn-sm btn-outline vendor-status-btn" data-status="preparing">قيد التجهيز</button>
+          <button type="button" class="btn btn-sm btn-primary vendor-status-btn" data-status="ready">جاهز للتوصيل</button>
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <p class="muted">لا توجد طلبات لهذا المزود حتى الآن.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  window.LIVRAISON_VENDOR_CONFIG = {
+    addProductUrl: "{% url 'delivery_app:api_vendor_add_product' %}",
+    toggleProductUrlTemplate: "{% url 'delivery_app:api_vendor_toggle_product' 0 %}",
+    updatePriceUrlTemplate: "{% url 'delivery_app:api_vendor_update_price' 0 %}",
+    orderStatusUrlTemplate: "{% url 'delivery_app:api_vendor_update_order_status' 0 %}"
+  };
+</script>
+<script src="{% static 'js/vendor_dashboard.js' %}"></script>
+{% endblock %}
